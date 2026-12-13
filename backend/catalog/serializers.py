@@ -1,4 +1,6 @@
 from rest_framework import serializers
+
+from organizations.models import Organization
 from .models import Product, Supplier
 
 
@@ -26,12 +28,15 @@ class ProductSerializer(serializers.ModelSerializer):
 
 class ProductCreateSerializer(serializers.ModelSerializer):
     """POST — stock fields are read-only; org comes from request context."""
-    organization = serializers.PrimaryKeyRelatedField(read_only=True)
+    organization = serializers.PrimaryKeyRelatedField(
+        queryset=Organization.objects.all(),
+        required=False,
+    )
 
     class Meta:
         model = Product
         fields = [
-            "sku", "name", "description", "unit_of_measure",
+             "id","organization", "sku", "name", "description", "unit_of_measure",
             "cost_price", "selling_price", "reorder_threshold", "is_active",
         ]
 
@@ -71,25 +76,29 @@ class ProductCreateSerializer(serializers.ModelSerializer):
 
 class ProductUpdateSerializer(serializers.ModelSerializer):
     """PATCH/PUT — stock fields still read-only."""
-    organization = serializers.PrimaryKeyRelatedField(read_only=True)
+    organization = serializers.PrimaryKeyRelatedField(
+        queryset=Organization.objects.all(),
+        required=False,
+    )
 
     class Meta:
         model = Product
         fields = [
-            "sku", "name", "description", "unit_of_measure",
+            "sku", "name", "organization", "description", "unit_of_measure",
             "cost_price", "selling_price", "reorder_threshold", "is_active",
         ]
         read_only_fields = ["id", "organization", "quantity_on_hand", "reserved_quantity"]
 
     def validate_sku(self, value):
-        org = self.instance.organization
-        qs = Product.objects.filter(organization=org, sku=value)
-        if self.instance.pk:
-            qs = qs.exclude(pk=self.instance.pk)
-        if qs.exists():
-            raise serializers.ValidationError(
-                f"SKU '{value}' already exists in your organization."
-            )
+        if self.instance is not None:
+            org = self.instance.organization
+            qs = Product.objects.filter(organization=org, sku=value)
+            if self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise serializers.ValidationError(
+                    f"SKU '{value}' already exists in your organization."
+                )
         return value
 
     def validate_cost_price(self, value):
@@ -125,7 +134,7 @@ class SupplierCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Supplier
         fields = [
-            "name", "contact_name", "email", "phone",
+            "name", "organization", "contact_name", "email", "phone",
             "address", "payment_terms", "is_active",
         ]
 

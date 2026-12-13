@@ -1,46 +1,67 @@
-from rest_framework import viewsets, permissions, status
-from rest_framework.response import Response
+from typing import cast
+
+from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import RefreshToken
+
 from .models import User
+from .permissions import CanAssignRole, IsSelfOrAdmin
 from .serializers import (
-    UserSerializer,
-    UserCreateSerializer,
-    UserUpdateSerializer,
-    UserAdminUpdateSerializer,
-    PasswordResetSerializer,
     AdminPasswordResetSerializer,
+    PasswordResetSerializer,
+    RegisterSerializer, 
+    UserAdminUpdateSerializer,
+    UserCreateSerializer,
+    UserSerializer,
+    UserUpdateSerializer,
 )
-from .permissions import IsSelfOrAdmin, CanAssignRole
 
 
 class UserViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
+    def _is_schema_or_anon(self) -> bool:
+        return bool(
+            getattr(self, "swagger_fake_view", False)
+            or not getattr(self.request.user, "is_authenticated", False)
+        )
+
     def get_queryset(self):
-        user = self.request.user
+        if self._is_schema_or_anon():
+            return User.objects.none()
+        user = cast(User, self.request.user)
         if user.role == User.Role.PLATFORM_ADMIN:
             return User.objects.all().select_related("organization")
         return (
-            User.objects
-            .filter(organization=user.organization)
-            .select_related("organization")
+            User.objects.filter(organization=user.organization).select_related(
+                "organization"
+            )
         )
 
     def get_permissions(self):
-        if self.action in ("create",):
+        if self.action == "register":
+            return [permissions.AllowAny()]
+        if self.action == "create":
             return [permissions.IsAuthenticated(), CanAssignRole()]
         if self.action in ("update", "partial_update", "destroy"):
             return [permissions.IsAuthenticated(), IsSelfOrAdmin(), CanAssignRole()]
         return [permissions.IsAuthenticated()]
 
     def get_serializer_class(self):
+        if self.action == "register":
+            return RegisterSerializer
         if self.action == "create":
             return UserCreateSerializer
         if self.action in ("update", "partial_update"):
-            # Admin managing someone else → full fields
+            if self._is_schema_or_anon():
+                return UserUpdateSerializer
+            request_user = cast(User, self.request.user)
+            # Admin managing someone else -> full fields
             if (
-                self.request.user.id != self.kwargs.get("pk")
-                or self.request.user.role in (
+                str(request_user.id) != str(self.kwargs.get("pk"))
+                or request_user.role
+                in (
                     User.Role.PLATFORM_ADMIN,
                     User.Role.ORG_ADMIN,
                 )
@@ -56,11 +77,33 @@ class UserViewSet(viewsets.ModelViewSet):
 
     # ─── Custom actions ────────────────────────────────────
 
+    @action(
+        detail=False,
+        methods=["post"],
+        permission_classes=[permissions.AllowAny],
+        serializer_class=RegisterSerializer,
+    )
+    def register(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "user": UserSerializer(user, context={"request": request}).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=False, methods=["get"])
+    def me(self, request):
+        return Response(UserSerializer(request.user, context={"request": request}).data)
+
     @action(detail=False, methods=["post"])
     def reset_own_password(self, request):
-        ser = PasswordResetSerializer(
-            data=request.data, context={"request": request}
-        )
+        ser = PasswordResetSerializer(data=request.data, context={"request": request})
         ser.is_valid(raise_exception=True)
         ser.save()
         return Response({"detail": "Password updated."})
@@ -74,4 +117,4 @@ class UserViewSet(viewsets.ModelViewSet):
         )
         ser.is_valid(raise_exception=True)
         ser.save()
-        return Response({"detail": f"Password reset for {target.email}."})   
+        return Response({"detail": f"Password reset for {target.email}."})

@@ -9,7 +9,16 @@ from .serializers import (
     SupplierSerializer,
 )
 
+from drf_spectacular.utils import extend_schema, extend_schema_view
 
+@extend_schema_view(
+    list=extend_schema(tags=["Catalog"]),
+    create=extend_schema(tags=["Catalog"]),
+    retrieve=extend_schema(tags=["Catalog"]),
+    update=extend_schema(tags=["Catalog"]),
+    partial_update=extend_schema(tags=["Catalog"]),
+    destroy=extend_schema(tags=["Catalog"]),
+)
 
 # ─── Product ──────────────────────────────────────────────
 
@@ -20,9 +29,12 @@ class ProductViewSet(viewsets.ModelViewSet):
     ordering_fields = ["name", "created_at", "quantity_on_hand"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Product.objects.none()
+        organization = getattr(self.request.user, "organization", None)
         return (
             Product.objects
-            .filter(organization=self.request.user.organization)
+            .filter(organization=organization)
             .select_related("organization")
         )
 

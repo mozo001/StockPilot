@@ -24,9 +24,10 @@ class PurchaseOrderViewSet(viewsets.ModelViewSet):
     ordering_fields = ["created_at", "expected_date"]
 
     def get_queryset(self):
+        organization_id = getattr(self.request.user, "organization_id", None)
         return (
             PurchaseOrder.objects
-            .filter(organization=self.request.user.organization)
+            .filter(organization_id=organization_id)
             .select_related("supplier", "created_by", "approved_by")
             .prefetch_related("items__product")
         )
@@ -86,9 +87,10 @@ class SalesOrderViewSet(viewsets.ModelViewSet):
     ordering_fields = ["created_at", "updated_at"]
 
     def get_queryset(self):
+        organization_id = getattr(self.request.user, "organization_id", None)
         return (
             SalesOrder.objects
-            .filter(organization=self.request.user.organization)
+            .filter(organization_id=organization_id)
             .select_related("created_by")
             .prefetch_related("items__product")
         )

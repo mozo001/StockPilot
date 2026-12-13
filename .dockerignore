@@ -1,0 +1,53 @@
+# Git & version control
+.git
+.gitignore
+.github
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+env/
+backend/venv/
+backend/.venv/
+
+# Node / future frontend artifacts
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.next/
+
+# Testing, coverage & linters
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.flake8
+
+# Local databases, media & static artifacts
+*.sqlite3
+*.db
+media/
+staticfiles/
+backend/media/
+backend/staticfiles/
+
+# IDE, OS & logs
+.vscode/
+.idea/
+*.log
+.DS_Store

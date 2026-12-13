@@ -3,6 +3,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from .models import StockMovement, LowStockAlert
+from rest_framework import mixins, viewsets
 from .serializers import (
     StockMovementSerializer,
     StockAdjustmentSerializer,
@@ -14,10 +15,10 @@ from .permissions import IsOrgMember, CanAdjustStock
 # ─── StockMovement: create + read only (append-only) ─────
 
 class StockMovementViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
-    viewsets.CreateModelMixin,
-    viewsets.ListModelMixin,
-    viewsets.RetrieveModelMixin,
 ):
     """No Update or Destroy — ledger is immutable."""
     permission_classes = [permissions.IsAuthenticated, IsOrgMember]
@@ -26,9 +27,12 @@ class StockMovementViewSet(
     ordering_fields = ["created_at", "quantity_delta"]
 
     def get_queryset(self):
+        organization_id = getattr(self.request.user, "organization_id", None)
+        if organization_id is None:
+            return StockMovement.objects.none()
         return (
             StockMovement.objects
-            .filter(organization=self.request.user.organization)
+            .filter(organization_id=organization_id)
             .select_related("product", "actor")
         )
 
@@ -57,9 +61,12 @@ class LowStockAlertViewSet(viewsets.ReadOnlyModelViewSet):
     ordering_fields = ["created_at", "triggered_quantity"]
 
     def get_queryset(self):
+        organization_id = getattr(self.request.user, "organization_id", None)
+        if organization_id is None:
+            return LowStockAlert.objects.none()
         return (
             LowStockAlert.objects
-            .filter(organization=self.request.user.organization)
+            .filter(organization_id=organization_id)
             .select_related("product")
         )
 

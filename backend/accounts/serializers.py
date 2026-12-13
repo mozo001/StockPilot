@@ -1,6 +1,10 @@
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
+from django.utils.text import slugify
+
 from .models import User
+from organizations.models import Organization  # adjust import path if Organization is elsewhere
 
 
 # ─── Read (profile / list) ────────────────────────────────
@@ -103,8 +107,12 @@ class PasswordResetSerializer(serializers.Serializer):
         return value
 
     def save(self, **kwargs):
+        del kwargs
         user = self.context["request"].user
-        user.set_password(self.validated_data["new_password"])
+        validated_data = getattr(self, "validated_data", None)
+        if not isinstance(validated_data, dict):
+            raise serializers.ValidationError("New password is required.")
+        user.set_password(validated_data["new_password"])
         user.save()
         return user
 
@@ -117,7 +125,52 @@ class AdminPasswordResetSerializer(serializers.Serializer):
     )
 
     def save(self, **kwargs):
+        del kwargs
+        validated_data = getattr(self, "validated_data", None)
+        if not isinstance(validated_data, dict):
+            raise serializers.ValidationError("New password is required.")
         user = self.context["target_user"]
-        user.set_password(self.validated_data["new_password"])
+        user.set_password(validated_data["new_password"])
         user.save()
         return user   
+
+class RegisterSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(
+        write_only=True, min_length=8, validators=[validate_password]
+    )
+    full_name = serializers.CharField(max_length=255)
+    organization_name = serializers.CharField(max_length=255)
+
+    def validate_email(self, value: str) -> str:
+        normalized = value.strip().lower()
+        if User.objects.filter(email__iexact=normalized).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return normalized
+
+    @transaction.atomic
+    def create(self, validated_data: dict) -> User:
+        org_name = validated_data["organization_name"].strip()
+        base_slug = slugify(org_name) or "workspace"
+        slug = base_slug
+        counter = 1
+        while Organization.objects.filter(slug=slug).exists():
+            counter += 1
+            slug = f"{base_slug}-{counter}"
+
+        # Adjust fields here if Organization does not have a `slug` column
+        org = Organization.objects.create(name=org_name, slug=slug)
+
+        parts = validated_data["full_name"].strip().split(None, 1)
+        first_name = parts[0] if parts else ""
+        last_name = parts[1] if len(parts) > 1 else ""
+
+        user = User.objects.create_user(
+            email=validated_data["email"],
+            password=validated_data["password"],
+            first_name=first_name,
+            last_name=last_name,
+            organization=org,
+            role=User.Role.ORG_ADMIN,
+        )
+        return user

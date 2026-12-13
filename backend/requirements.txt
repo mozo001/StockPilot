@@ -1,0 +1,12 @@
+django
+djangorestframework
+djangorestframework-simplejwt
+drf-spectacular
+gunicorn
+psycopg[binary] 
+psycopg2-binary
+dotenv
+celery
+redis
+django-filter
+django-cors-headers

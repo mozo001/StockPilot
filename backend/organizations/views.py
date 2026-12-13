@@ -21,9 +21,11 @@ class OrganizationViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role == User.Role.PLATFORM_ADMIN:
+        role = getattr(user, "role", None)
+        if role == User.Role.PLATFORM_ADMIN:
             return Organization.objects.all()
-        return Organization.objects.filter(id=user.organization_id)
+        organization_id = getattr(user, "organization_id", None)
+        return Organization.objects.filter(id=organization_id)
 
     def get_serializer_class(self):
         if self.action == "create":

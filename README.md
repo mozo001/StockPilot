@@ -217,4 +217,3 @@ When deploying with `DJANGO_ENV=production` or `DJANGO_DEBUG=False`:
 
 ## License
 
-This project is licensed under the MIT License. See the `LICENSE` file for details.

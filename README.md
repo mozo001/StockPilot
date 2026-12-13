@@ -40,11 +40,11 @@ StockPilot/
 │   ├── reporting/         # Analytics & reporting endpoints/tasks
 │   ├── config/            # Django settings, URL routing, WSGI/ASGI, Celery
 │   ├── Dockerfile         # Multi-stage backend Docker build
+|   ├── .env                   # Local environment variables (gitignored)
 │   └── requirements.txt   # Python dependencies
 ├── frontend/              # React + TypeScript application (Vite)
 ├── docs/
 │   └── screenshots/       # README images
-├── .env                   # Local environment variables (gitignored)
 ├── docker-compose.yml     # Orchestration for db, redis, web, worker
 └── README.md
 ```

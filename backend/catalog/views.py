@@ -54,11 +54,12 @@ class SupplierViewSet(viewsets.ModelViewSet):
     search_fields = ["name", "contact_name"]
 
     def get_queryset(self):
-        return (
-            Supplier.objects
-            .filter(organization=self.request.user.organization)
-            .select_related("organization")
-        )
+        if getattr(self, "swagger_fake_view", False) or not getattr(
+            self.request.user, "is_authenticated", False
+        ):
+            return Supplier.objects.none()
+        organization = getattr(self.request.user, "organization", None)
+        return Supplier.objects.filter(organization=organization)
 
     def get_serializer_class(self):
         if self.action == "create":

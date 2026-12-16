@@ -13,6 +13,15 @@ from .serializers import (
 from .permissions import (
     IsOrgMember, CanApprovePO, CanReceivePO, CanFulfillSO,
 )
+from drf_spectacular.utils import extend_schema, extend_schema_view
+@extend_schema_view(
+    list=extend_schema(tags=["Orders"]),
+    create=extend_schema(tags=["Orders"]),
+    retrieve=extend_schema(tags=["Orders"]),
+    update=extend_schema(tags=["Orders"]),
+    partial_update=extend_schema(tags=["Orders"]),
+    destroy=extend_schema(tags=["Orders"]),
+)
 
 
 # ─── Purchase Order ───────────────────────────────────────

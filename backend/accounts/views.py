@@ -1,9 +1,12 @@
 from typing import cast
-
+from drf_spectacular.utils import extend_schema, extend_schema_view
+from config.schema import tagged_viewset_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
+
+
 
 from .models import User
 from .permissions import CanAssignRole, IsSelfOrAdmin
@@ -17,7 +20,18 @@ from .serializers import (
     UserUpdateSerializer,
 )
 
-
+@tagged_viewset_schema(
+    "Accounts",
+    register=extend_schema(
+        tags=["Accounts"],
+        auth=[],
+        request=RegisterSerializer,
+        responses={201: UserSerializer},
+    ),
+    me=extend_schema(tags=["Accounts"]),
+    reset_own_password=extend_schema(tags=["Accounts"]),
+    reset_password=extend_schema(tags=["Accounts"]),
+)
 class UserViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 

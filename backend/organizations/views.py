@@ -1,6 +1,7 @@
 from rest_framework import viewsets, permissions
 from rest_framework.response import Response
 from rest_framework import status
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from .models import Organization
 from .serializers import (
     OrganizationSerializer,
@@ -11,6 +12,14 @@ from .serializers import (
 from .permissions import IsPlatformAdmin, IsOrgAdminOrPlatformAdmin
 from accounts.models import User
 
+@extend_schema_view(
+    list=extend_schema(tags=["Organizations"]),
+    create=extend_schema(tags=["Organizations"]),
+    retrieve=extend_schema(tags=["Organizations"]),
+    update=extend_schema(tags=["Organizations"]),
+    partial_update=extend_schema(tags=["Organizations"]),
+    destroy=extend_schema(tags=["Organizations"]),
+)
 
 class OrganizationViewSet(viewsets.ModelViewSet):
     """

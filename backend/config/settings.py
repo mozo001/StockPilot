@@ -1,6 +1,18 @@
 import os
+from importlib import import_module
 from pathlib import Path
-from dotenv import load_dotenv
+
+try:
+    load_dotenv = import_module("dotenv").load_dotenv
+except ModuleNotFoundError:
+    def load_dotenv():
+        env_file = Path(__file__).resolve().parent.parent / ".env"
+        if env_file.is_file():
+            for line in env_file.read_text().splitlines():
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    key, value = line.split("=", 1)
+                    os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
 from urllib.parse import urlparse, parse_qsl
@@ -91,7 +103,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 # Add these at the top of your settings.py
 
-tmpPostgres = urlparse(os.getenv("DATABASE_URL"))
+tmpPostgres = urlparse(os.getenv("DATABASE_URL", ""))
 
 DATABASES = {
     'default': {
@@ -101,7 +113,7 @@ DATABASES = {
         'PASSWORD': tmpPostgres.password,
         'HOST': tmpPostgres.hostname,
         'PORT': 5432,
-        'OPTIONS': dict(parse_qsl(tmpPostgres.query)),
+        'OPTIONS': dict(parse_qsl(str(tmpPostgres.query))),
     }
 }
 
@@ -190,6 +202,7 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "ENUM_NAME_OVERRIDES": {
         "PurchaseOrderStatusEnum": "orders.models.PurchaseOrder.Status",
+        "OrderStatusEnum": "orders.models.Order.Status",
         "SalesOrderStatusEnum": "orders.models.SalesOrder.Status",
         "LowStockAlertStatusEnum": "inventory.models.LowStockAlert.Status",
     },

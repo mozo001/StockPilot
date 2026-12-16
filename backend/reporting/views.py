@@ -15,8 +15,9 @@ from .serializers import (
     SalesOrderTotalsSerializer,
     PurchaseOrderTotalsSerializer,
 )
+from drf_spectacular.utils import extend_schema
 
-
+@extend_schema(tags=["Reporting"], responses={200: dict})
 def _parse_date_range(request):
     """Extract start/end from query params, default to current month."""
     today = timezone.now().date()

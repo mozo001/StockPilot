@@ -10,7 +10,16 @@ from .serializers import (
     LowStockAlertSerializer,
 )
 from .permissions import IsOrgMember, CanAdjustStock
+from drf_spectacular.utils import extend_schema, extend_schema_view
 
+@extend_schema_view(
+    list=extend_schema(tags=["Inventory"]),
+    create=extend_schema(tags=["Inventory"]),
+    retrieve=extend_schema(tags=["Inventory"]),
+    update=extend_schema(tags=["Inventory"]),
+    partial_update=extend_schema(tags=["Inventory"]),
+    destroy=extend_schema(tags=["Inventory"]),
+)
 
 # ─── StockMovement: create + read only (append-only) ─────
 

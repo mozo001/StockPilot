@@ -70,17 +70,18 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # Uncomment once you create `frontend/Dockerfile`
-  # frontend:
-  #   build:
-  #     context: .
-  #     dockerfile: frontend/Dockerfile
-  #   container_name: stockpilot_frontend
-  #   ports:
-  #     - "3000:3000"
-  #   depends_on:
-  #     - web
-  #   restart: unless-stopped
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+    container_name: stockpilot_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - web
+    restart: unless-stopped
 
 volumes:
   postgres_data:

@@ -60,6 +60,13 @@ export const catalogApi = {
       ? { count: data.length, next: null, previous: null, results: data }
       : data;
   },
+  createSupplier: async (payload: Partial<Supplier>) => {
+    const { data } = await apiClient.post<Supplier>(
+      '/api/v1/catalog/suppliers/',
+      payload
+    );
+    return data;
+  },
 };
 
 export const inventoryApi = {
@@ -86,5 +93,12 @@ export const inventoryApi = {
     return Array.isArray(data)
       ? { count: data.length, next: null, previous: null, results: data }
       : data;
+  },
+  resolveAlert: async (id: string | number) => {
+    const { data } = await apiClient.patch<LowStockAlert>(
+      `/api/v1/inventory/low-stock-alerts/${id}/`,
+      { is_resolved: true }
+    );
+    return data;
   },
 };

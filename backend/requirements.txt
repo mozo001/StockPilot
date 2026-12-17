@@ -10,3 +10,4 @@ celery
 redis
 django-filter
 django-cors-headers
+packaging

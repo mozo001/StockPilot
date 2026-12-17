@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { AppLayout } from './components/AppLayout';
 import { ProductsPage } from './features/catalog/ProductsPage';
+import { SuppliersPage } from './pages/SuppliersPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -234,7 +235,7 @@ export function App() {
             >
               <Route index element={<PlaceholderView title="Operations Dashboard" />} />
               <Route path="products" element={<ProductsPage />} />
-              <Route path="suppliers" element={<PlaceholderView title="Suppliers" />} />
+              <Route path="suppliers" element={<SuppliersPage />} />
               <Route path="movements" element={<PlaceholderView title="Stock Ledger" />} />
               <Route path="alerts" element={<PlaceholderView title="Low Stock Alerts" />} />
               <Route path="orders" element={<PlaceholderView title="Orders" />} />

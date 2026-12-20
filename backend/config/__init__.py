@@ -1,6 +1,6 @@
 import os
 
-if os.getenv("ENABLE_CELERY", "0") == "1":
+if os.getenv("ENABLE_CELERY") == "1":
     try:
         from .celery import app as celery_app
     except ImportError:

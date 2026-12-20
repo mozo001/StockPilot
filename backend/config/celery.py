@@ -3,7 +3,9 @@ import os
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
 try:
-    from celery import Celery as CeleryApp
+    from importlib import import_module
+
+    CeleryApp = getattr(import_module("celery"), "Celery")
 except ImportError:
     CeleryApp = None
 

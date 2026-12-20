@@ -8,4 +8,4 @@ if os.getenv("ENABLE_CELERY") == "1":
 else:
     celery_app = None
 
-__all__ = ("celery_app",)
+all = ("celery_app",)

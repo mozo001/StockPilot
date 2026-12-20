@@ -1,17 +1,16 @@
 import os
+from celery import Celery
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+os.environ.setdefault(
+    "DJANGO_SETTINGS_MODULE",
+    "config.settings"
+)
 
-try:
-    from importlib import import_module
+app = Celery("StockPilot")
 
-    CeleryApp = getattr(import_module("celery"), "Celery")
-except ImportError:
-    CeleryApp = None
+app.config_from_object(
+    "django.conf:settings",
+    namespace="CELERY"
+)
 
-if CeleryApp is not None:
-    app = CeleryApp("StockPilot")
-    app.config_from_object("django.conf:settings", namespace="CELERY")
-    app.autodiscover_tasks()
-else:
-    app = None
+app.autodiscover_tasks()

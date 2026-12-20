@@ -46,8 +46,28 @@ class UserCreateSerializer(serializers.ModelSerializer):
         return value.lower()
 
     def validate(self, attrs):
+        request = self.context.get("request")
+        actor = getattr(request, "user", None)
         role = attrs.get("role", User.Role.AUDITOR)
         org = attrs.get("organization")
+
+        if actor is not None and getattr(actor, "is_authenticated", False):
+            if actor.role == User.Role.ORG_ADMIN:
+                if org is not None and org != actor.organization:
+                    raise serializers.ValidationError(
+                        {"organization": "Cannot assign users to another organization."}
+                    )
+                org = actor.organization
+                attrs["organization"] = org
+                if role == User.Role.PLATFORM_ADMIN:
+                    raise serializers.ValidationError(
+                        {"role": "Cannot assign PLATFORM_ADMIN."}
+                    )
+            elif actor.role != User.Role.PLATFORM_ADMIN:
+                raise serializers.ValidationError(
+                    {"detail": "Only administrators can create users directly."}
+                )
+
         if role in User.TENANT_ROLES and not org:
             raise serializers.ValidationError(
                 {"organization": "Required for tenant roles."}
@@ -82,7 +102,6 @@ class UserAdminUpdateSerializer(serializers.ModelSerializer):
         fields = ["first_name", "last_name", "organization", "role", "is_active"]
 
     def validate(self, attrs):
-        # If changing role to a tenant role, org must exist
         role = attrs.get("role", getattr(self.instance, "role", None))
         org = attrs.get("organization", getattr(self.instance, "organization", None))
         if role in User.TENANT_ROLES and not org:
@@ -132,7 +151,10 @@ class AdminPasswordResetSerializer(serializers.Serializer):
         user = self.context["target_user"]
         user.set_password(validated_data["new_password"])
         user.save()
-        return user   
+        return user
+
+
+# ─── Public / Org-scoped Registration ─────────────────────
 
 class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
@@ -140,7 +162,15 @@ class RegisterSerializer(serializers.Serializer):
         write_only=True, min_length=8, validators=[validate_password]
     )
     full_name = serializers.CharField(max_length=255)
-    organization_name = serializers.CharField(max_length=255)
+    organization_name = serializers.CharField(
+        max_length=255, required=False, allow_blank=True
+    )
+    organization_id = serializers.IntegerField(required=False, allow_null=True)
+    organization_slug = serializers.SlugField(required=False, allow_blank=True)
+    role = serializers.ChoiceField(
+        choices=list(User.TENANT_ROLES),
+        required=False,
+    )
 
     def validate_email(self, value: str) -> str:
         normalized = value.strip().lower()
@@ -148,18 +178,70 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError("A user with this email already exists.")
         return normalized
 
+    def validate(self, attrs):
+        org_name = (attrs.get("organization_name") or "").strip()
+        org_id = attrs.get("organization_id")
+        org_slug = (attrs.get("organization_slug") or "").strip()
+
+        if not org_name and not org_id and not org_slug:
+            raise serializers.ValidationError(
+                {
+                    "organization": (
+                        "Provide organization_id or organization_slug to join an existing "
+                        "organization, or organization_name to create a new one."
+                    )
+                }
+            )
+
+        if org_id is not None and not Organization.objects.filter(pk=org_id).exists():
+            raise serializers.ValidationError({"organization_id": "Organization not found."})
+
+        if org_slug and not Organization.objects.filter(slug=org_slug).exists():
+            raise serializers.ValidationError({"organization_slug": "Organization not found."})
+
+        return attrs
+
     @transaction.atomic
     def create(self, validated_data: dict) -> User:
-        org_name = validated_data["organization_name"].strip()
-        base_slug = slugify(org_name) or "workspace"
-        slug = base_slug
-        counter = 1
-        while Organization.objects.filter(slug=slug).exists():
-            counter += 1
-            slug = f"{base_slug}-{counter}"
+        request = self.context.get("request")
+        actor = getattr(request, "user", None)
+        actor_is_admin = bool(
+            actor
+            and getattr(actor, "is_authenticated", False)
+            and actor.role in (User.Role.ORG_ADMIN, User.Role.PLATFORM_ADMIN)
+        )
 
-        # Adjust fields here if Organization does not have a `slug` column
-        org = Organization.objects.create(name=org_name, slug=slug)
+        org_id = validated_data.get("organization_id")
+        org_slug = (validated_data.get("organization_slug") or "").strip()
+        org_name = (validated_data.get("organization_name") or "").strip()
+
+        if org_id is not None:
+            org = Organization.objects.get(pk=org_id)
+            role = (
+                validated_data.get("role", User.Role.AUDITOR)
+                if actor_is_admin
+                else User.Role.AUDITOR
+            )
+        elif org_slug:
+            org = Organization.objects.get(slug=org_slug)
+            role = (
+                validated_data.get("role", User.Role.AUDITOR)
+                if actor_is_admin
+                else User.Role.AUDITOR
+            )
+        else:
+            if actor_is_admin and actor.role == User.Role.ORG_ADMIN and actor.organization_id:
+                org = actor.organization
+                role = validated_data.get("role", User.Role.AUDITOR)
+            else:
+                base_slug = slugify(org_name) or "workspace"
+                slug = base_slug
+                counter = 1
+                while Organization.objects.filter(slug=slug).exists():
+                    counter += 1
+                    slug = f"{base_slug}-{counter}"
+                org = Organization.objects.create(name=org_name, slug=slug)
+                role = User.Role.ORG_ADMIN
 
         parts = validated_data["full_name"].strip().split(None, 1)
         first_name = parts[0] if parts else ""
@@ -171,6 +253,6 @@ class RegisterSerializer(serializers.Serializer):
             first_name=first_name,
             last_name=last_name,
             organization=org,
-            role=User.Role.ORG_ADMIN,
+            role=role,
         )
         return user

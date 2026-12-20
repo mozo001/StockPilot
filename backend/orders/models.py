@@ -1,11 +1,13 @@
-from django.db import models
 from django.core.exceptions import ValidationError
-from organizations.models import Organization
-from catalog.models import Product, Supplier
+from django.db import models
+
 from accounts.models import User
+from catalog.models import Product, Supplier
+from organizations.models import Organization
 
 
 # ─── Purchase Order ───────────────────────────────────────
+
 
 class PurchaseOrder(models.Model):
     class Status(models.TextChoices):
@@ -28,11 +30,17 @@ class PurchaseOrder(models.Model):
     expected_date = models.DateField(null=True, blank=True)
     notes = models.TextField(blank=True, default="")
     created_by = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True, blank=True,
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="created_purchase_orders",
     )
     approved_by = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True, blank=True,
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="approved_purchase_orders",
     )
     created_at = models.DateTimeField(auto_now_add=True)
@@ -58,12 +66,11 @@ class PurchaseOrder(models.Model):
 
     @property
     def total_amount(self):
-        return sum(
-            i.quantity_ordered * i.unit_cost for i in self.items.all()
-        )
+        return sum(i.quantity_ordered * i.unit_cost for i in self.items.all())
 
 
 # ─── Purchase Order Item ──────────────────────────────────
+
 
 class PurchaseOrderItem(models.Model):
     purchase_order = models.ForeignKey(
@@ -103,6 +110,7 @@ class PurchaseOrderItem(models.Model):
 
 # ─── Sales Order ──────────────────────────────────────────
 
+
 class SalesOrder(models.Model):
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"
@@ -121,7 +129,10 @@ class SalesOrder(models.Model):
     )
     notes = models.TextField(blank=True, default="")
     created_by = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True, blank=True,
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="created_sales_orders",
     )
     fulfilled_at = models.DateTimeField(null=True, blank=True)
@@ -148,12 +159,11 @@ class SalesOrder(models.Model):
 
     @property
     def total_amount(self):
-        return sum(
-            i.quantity_ordered * i.unit_price for i in self.items.all()
-        )
+        return sum(i.quantity_ordered * i.unit_price for i in self.items.all())
 
 
 # ─── Sales Order Item ─────────────────────────────────────
+
 
 class SalesOrderItem(models.Model):
     sales_order = models.ForeignKey(
@@ -183,4 +193,4 @@ class SalesOrderItem(models.Model):
 
     def save(self, *args, **kwargs):
         self.full_clean()
-        super().save(*args, **kwargs)   
+        super().save(*args, **kwargs)

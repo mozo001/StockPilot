@@ -8,6 +8,9 @@ from .serializers import (
     SupplierCreateSerializer,
     SupplierSerializer,
 )
+from django.db.models.deletion import ProtectedError
+from rest_framework import permissions, status, viewsets
+from rest_framework.response import Response
 
 from drf_spectacular.utils import extend_schema, extend_schema_view
 
@@ -21,7 +24,6 @@ from drf_spectacular.utils import extend_schema, extend_schema_view
 )
 
 # ─── Product ──────────────────────────────────────────────
-
 class ProductViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, IsOrgMember]
     filterset_fields = ["is_active", "unit_of_measure"]
@@ -45,7 +47,22 @@ class ProductViewSet(viewsets.ModelViewSet):
             return ProductUpdateSerializer
         return ProductSerializer
 
-
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        try:
+            self.perform_destroy(instance)
+        except ProtectedError:
+            return Response(
+            {
+                "detail": (
+                    "Cannot delete this product because it is referenced by "
+                    "inventory stock movements or orders. Set is_active=false "
+                    "to deactivate it instead."
+                )
+            },
+            status=status.HTTP_409_CONFLICT,
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 # ─── Supplier ─────────────────────────────────────────────
 
 class SupplierViewSet(viewsets.ModelViewSet):

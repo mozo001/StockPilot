@@ -5,20 +5,40 @@ export interface PaginatedResponse<T> {
   results: T[];
 }
 
+export type UserRole =
+  | 'PLATFORM_ADMIN'
+  | 'ORG_ADMIN'
+  | 'WAREHOUSE_MANAGER'
+  | 'SALES_OPERATOR'
+  | 'AUDITOR';
+
+export type TenantRole =
+  | 'ORG_ADMIN'
+  | 'WAREHOUSE_MANAGER'
+  | 'SALES_OPERATOR'
+  | 'AUDITOR';
+
 export interface UserProfile {
   id: number | string;
   email: string;
+  first_name?: string;
+  last_name?: string;
   full_name?: string;
-  role?: string;
-  organization: number | string;
+  role?: UserRole | string;
+  organization: number | string | null;
   organization_name?: string;
+  is_active?: boolean;
+  created_at?: string;
 }
 
 export interface RegisterPayload {
   email: string;
   password: string;
   full_name: string;
-  organization_name: string;
+  organization_name?: string;
+  organization_id?: number | string;
+  organization_slug?: string;
+  role?: TenantRole;
 }
 
 export interface AuthTokenResponse {
@@ -33,6 +53,7 @@ export interface Product {
   name: string;
   unit_of_measure: string;
   quantity_on_hand: number;
+  reserved_quantity?: number;
   reorder_level?: number;
   unit_price?: string;
   is_active: boolean;
@@ -49,14 +70,20 @@ export interface Supplier {
   is_active: boolean;
 }
 
+export type MovementType = 'PURCHASE_IN' | 'SALE_OUT' | 'ADJUSTMENT' | 'RETURN';
+
 export interface StockMovement {
   id: number | string;
   product: number | string;
-  product_name?: string;
-  movement_type: 'IN' | 'OUT' | 'ADJUSTMENT';
-  quantity: number;
-  reference?: string;
-  notes?: string;
+  product_sku?: string;
+  movement_type: MovementType;
+  quantity_delta: number;
+  quantity_after: number;
+  reference_type?: string;
+  reference_id?: string;
+  actor?: number | string | null;
+  actor_email?: string | null;
+  reason?: string;
   created_at: string;
 }
 
@@ -69,3 +96,33 @@ export interface LowStockAlert {
   is_resolved: boolean;
   created_at: string;
 }
+
+export interface Organization {
+  id: number | string;
+  name: string;
+  slug?: string;
+  created_at?: string;
+}
+
+export interface PurchaseOrder {
+  id: number | string;
+  supplier: number | string;
+  supplier_name?: string;
+  status: string;
+  total_amount?: string | number;
+  reference?: string;
+  notes?: string;
+  created_at: string;
+}
+
+export interface SalesOrder {
+  id: number | string;
+  customer_name?: string;
+  status: string;
+  total_amount?: string | number;
+  reference?: string;
+  notes?: string;
+  created_at: string;
+}
+
+export type ReportSummary = Record<string, unknown>;

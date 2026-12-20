@@ -46,24 +46,27 @@ class Product(models.Model):
 
     def clean(self):
         super().clean()
-        if self.cost_price < 0:
-            raise ValidationError({"cost_price": "Must be >= 0."})
-        if self.selling_price < 0:
-            raise ValidationError({"selling_price": "Must be >= 0."})
-        if self.reorder_threshold < 0:
-            raise ValidationError({"reorder_threshold": "Must be >= 0."})
-        if self.reserved_quantity > self.quantity_on_hand:
-            raise ValidationError(
-                {"reserved_quantity": "Cannot exceed quantity_on_hand."}
-            )
-
-    def save(self, *args, **kwargs):
-        self.full_clean()
-        super().save(*args, **kwargs)
+        errors = {}
+        if self.cost_price is not None and self.cost_price < 0:
+            errors["cost_price"] = "Must be >= 0."
+        if self.selling_price is not None and self.selling_price < 0:
+            errors["selling_price"] = "Must be >= 0."
+        if self.reorder_threshold is not None and self.reorder_threshold < 0:
+            errors["reorder_threshold"] = "Must be >= 0."
+        if (
+            self.quantity_on_hand is not None
+            and self.reserved_quantity is not None
+            and self.reserved_quantity > self.quantity_on_hand
+        ):
+            errors["reserved_quantity"] = "Cannot exceed quantity_on_hand."
+        if errors:
+            raise ValidationError(errors)
 
     @property
     def available_quantity(self):
-        return self.quantity_on_hand - self.reserved_quantity
+        on_hand = self.quantity_on_hand or 0
+        reserved = self.reserved_quantity or 0
+        return max(0, on_hand - reserved)
 
 
 class Supplier(models.Model):

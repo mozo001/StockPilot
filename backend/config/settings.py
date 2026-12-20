@@ -2,9 +2,8 @@ from datetime import timedelta
 from importlib import import_module
 import os
 from pathlib import Path
-from urllib.parse import parse_qsl, urlparse
-
 import sys
+from urllib.parse import parse_qsl, urlparse
 
 LOGGING = {
     "version": 1,
@@ -27,6 +26,8 @@ LOGGING = {
         },
     },
 }
+
+
 try:
     load_dotenv = import_module("dotenv").load_dotenv
 except ModuleNotFoundError:
@@ -57,11 +58,28 @@ DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() == "true"
 
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(
-        ","
-    )
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",")
     if host.strip()
 ]
+
+for env_var in (
+    "VERCEL_URL",
+    "VERCEL_BRANCH_URL",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+):
+    host = (
+        os.getenv(env_var, "")
+        .removeprefix("https://")
+        .removeprefix("http://")
+        .strip("/")
+    )
+    if host and host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(host)
+
+if DEBUG:
+    for dev_host in ("localhost", "127.0.0.1"):
+        if dev_host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(dev_host)
 
 # ─── Auth ─────────────────────────────────────────────────
 
@@ -110,6 +128,28 @@ CORS_ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
+for env_var in (
+    "VERCEL_URL",
+    "VERCEL_BRANCH_URL",
+    "VERCEL_PROJECT_PRODUCTION_URL",
+):
+    host = (
+        os.getenv(env_var, "")
+        .removeprefix("https://")
+        .removeprefix("http://")
+        .strip("/")
+    )
+    if host:
+        origin = f"https://{host}"
+        if origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(origin)
+
 ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [
@@ -130,9 +170,12 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# ─── Database (PostgreSQL) ────────────────────────────────
+# ─── Database (PostgreSQL / Neon) ─────────────────────────
 
 tmpPostgres = urlparse(os.getenv("DATABASE_URL", ""))
+db_options = dict(parse_qsl(str(tmpPostgres.query)))
+if tmpPostgres.hostname and "sslmode" not in db_options:
+    db_options["sslmode"] = "require"
 
 DATABASES = {
     "default": {
@@ -142,7 +185,8 @@ DATABASES = {
         "PASSWORD": tmpPostgres.password,
         "HOST": tmpPostgres.hostname,
         "PORT": tmpPostgres.port or 5432,
-        "OPTIONS": dict(parse_qsl(str(tmpPostgres.query))),
+        "CONN_MAX_AGE": int(os.getenv("DB_CONN_MAX_AGE", "0")),
+        "OPTIONS": db_options,
     }
 }
 
@@ -173,14 +217,30 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# ─── Cache (Redis) ────────────────────────────────────────
+# ─── Cache (Redis / Serverless Fallback) ──────────────────
 
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": os.getenv("REDIS_URL", "redis://localhost:6379/0"),
+REDIS_URL = os.getenv("REDIS_URL", "").strip()
+
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+        }
     }
-}
+elif os.getenv("VERCEL"):
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": "redis://localhost:6379/0",
+        }
+    }
 
 # ─── Celery ───────────────────────────────────────────────
 

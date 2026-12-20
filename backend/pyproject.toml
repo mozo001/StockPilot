@@ -16,6 +16,8 @@ dependencies = [
     "drf-spectacular",
     "psycopg[binary]",
     "whitenoise",
+    "celery>=5.4.0",
+    "redis>=5.0.0",
 ]
 
 [tool.setuptools.packages.find]

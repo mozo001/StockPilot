@@ -1,0 +1,7 @@
+accounts
+catalog
+config
+inventory
+orders
+organizations
+reporting

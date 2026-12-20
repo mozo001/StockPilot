@@ -1,0 +1,8 @@
+django
+djangorestframework
+djangorestframework-simplejwt
+django-cors-headers
+drf-spectacular
+psycopg[binary]
+whitenoise
+celery>=5.4.0

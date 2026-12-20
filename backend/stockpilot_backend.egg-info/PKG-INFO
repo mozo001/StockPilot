@@ -1,0 +1,14 @@
+Metadata-Version: 2.4
+Name: stockpilot-backend
+Version: 0.1.0
+Summary: StockPilot multi-tenant inventory and order management API
+Requires-Python: >=3.12
+Description-Content-Type: text/markdown
+Requires-Dist: django
+Requires-Dist: djangorestframework
+Requires-Dist: djangorestframework-simplejwt
+Requires-Dist: django-cors-headers
+Requires-Dist: drf-spectacular
+Requires-Dist: psycopg[binary]
+Requires-Dist: whitenoise
+Requires-Dist: celery>=5.4.0

@@ -3,12 +3,12 @@ import os
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
 try:
-    from celery import Celery
+    from celery import Celery as CeleryApp
 except ImportError:
-    Celery = None
+    CeleryApp = None
 
-if Celery is not None:
-    app = Celery("StockPilot")
+if CeleryApp is not None:
+    app = CeleryApp("StockPilot")
     app.config_from_object("django.conf:settings", namespace="CELERY")
     app.autodiscover_tasks()
 else:

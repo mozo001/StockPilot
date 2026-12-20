@@ -1,2 +1,16 @@
+[project]
+name = "stockpilot-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "django",
+  "djangorestframework",
+  "djangorestframework-simplejwt",
+  "django-cors-headers",
+  "drf-spectacular",
+  "psycopg[binary]",
+  "whitenoise",
+]
+
 [tool.vercel]
 entrypoint = "config.wsgi:application"

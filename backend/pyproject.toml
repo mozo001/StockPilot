@@ -15,7 +15,7 @@ dependencies = [
     "gunicorn",
     "psycopg[binary]",
     "psycopg2-binary",
-    "dotenv",
+    "python-dotenv",
     "celery",
     "redis",
     "django-filter",

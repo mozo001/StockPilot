@@ -39,8 +39,7 @@ StockPilot/
 │   ├── package.json
 │   ├── vercel.json
 │   └── .env.example
-└── docs/
-    └── screenshots/
+
 ```
 
 ---

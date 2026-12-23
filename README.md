@@ -6,18 +6,35 @@ Multi-tenant inventory, catalog, procurement, sales order, and audit-ledger plat
 
 ## Screenshots
 
+### Operations Dashboard
+![Operations Dashboard](docs/screenshots/2026_12_20_13_08_11_screenshot_2.png)
 
+### Products Catalog
+![Products Catalog](docs/screenshots/2026_12_20_13_08_25_screenshot_2.png)
 
-- **Organization & Team (RBAC):** `![Organization & Team](docs/screenshots/2026_12_20_13_10_15_screenshot_2.png)`
-- **New Sales Order Modal:** `![New Sales Order Modal](docs/screenshots/2026_12_20_13_10_03_screenshot_2.png)`
-- **Orders (Sales & Purchase):** `![Orders](docs/screenshots/2026_12_20_13_09_53_screenshot_2.png)`
-- **New Purchase Order Modal:** `![New Purchase Order Modal](docs/screenshots/2026_12_20_13_09_40_screenshot_2.png)`
-- **Low Stock Alerts:** `![Low Stock Alerts](docs/screenshots/2026_12_20_13_09_27_screenshot_2.png)`
-- **Stock Ledger & Record Movement Modal:** `![Stock Ledger](docs/screenshots/2026_12_20_13_09_13_screenshot_2.png)`
-- **Suppliers & Create Supplier Modal:** `![Suppliers](docs/screenshots/2026_12_20_13_08_54_screenshot_2.png)`
-- **Create Product Modal:** `![Create Product Modal](docs/screenshots/2026_12_20_13_08_37_screenshot_2.png)`
-- **Products Catalog:** `![Products Catalog](docs/screenshots/2026_12_20_13_08_25_screenshot_2.png)`
-- **Operations Dashboard:** `![Operations Dashboard](docs/screenshots/2026_12_20_13_08_11_screenshot_2.png)`
+### Create Product Modal
+![Create Product Modal](docs/screenshots/2026_12_20_13_08_37_screenshot_2.png)
+
+### Suppliers & Create Supplier Modal
+![Suppliers](docs/screenshots/2026_12_20_13_08_54_screenshot_2.png)
+
+### Stock Ledger & Record Movement Modal
+![Stock Ledger](docs/screenshots/2026_12_20_13_09_13_screenshot_2.png)
+
+### Low Stock Alerts
+![Low Stock Alerts](docs/screenshots/2026_12_20_13_09_27_screenshot_2.png)
+
+### New Purchase Order Modal
+![New Purchase Order Modal](docs/screenshots/2026_12_20_13_09_40_screenshot_2.png)
+
+### Orders (Sales & Purchase)
+![Orders](docs/screenshots/2026_12_20_13_09_53_screenshot_2.png)
+
+### New Sales Order Modal
+![New Sales Order Modal](docs/screenshots/2026_12_20_13_10_03_screenshot_2.png)
+
+### Organization & Team (RBAC)
+![Organization & Team](docs/screenshots/2026_12_20_13_10_15_screenshot_2.png)
 
 ---
 

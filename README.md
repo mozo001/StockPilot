@@ -6,7 +6,7 @@ Multi-tenant inventory, catalog, procurement, sales order, and audit-ledger plat
 
 ## Screenshots
 
-> Note: Commit your screenshots under `docs/screenshots/` in the repository so GitHub/GitLab renders them reliably.
+
 
 - **Organization & Team (RBAC):** `![Organization & Team](docs/screenshots/2026_12_20_13_10_15_screenshot_2.png)`
 - **New Sales Order Modal:** `![New Sales Order Modal](docs/screenshots/2026_12_20_13_10_03_screenshot_2.png)`
